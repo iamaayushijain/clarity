@@ -1,14 +1,24 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { QueryInputCard } from "@/components/research/QueryInputCard";
 import { ClaimCard } from "@/components/research/ClaimCard";
 import { AcademicContentCard } from "@/components/research/AcademicContentCard";
 import { AcademicFilters } from "@/components/research/AcademicFilters";
 import { NotesPanel } from "@/components/research/NotesPanel";
 import { analyzeResearchQuery } from "@/services/openai";
+import { saveQueryHistory, getUserQueryHistory } from "@/services/database";
+import { useAuth } from "@/contexts/AuthContext";
 import type { ResearchResponse } from "@/types/research";
 import { useBookmarks } from "@/hooks/use-bookmarks";
 import {
@@ -21,8 +31,12 @@ import {
   GraduationCap,
   StickyNote,
   Bookmark as BookmarkIcon,
+  LogOut,
+  History,
+  ChevronDown,
 } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { useToast } from "@/hooks/use-toast";
 
 export default function Research() {
   const [query, setQuery] = useState("");
@@ -35,18 +49,50 @@ export default function Research() {
     yearFrom: number | null;
     yearTo: number | null;
   }>({ documentType: [], yearFrom: null, yearTo: null });
+  const [showHistory, setShowHistory] = useState(false);
+  const [queryHistory, setQueryHistory] = useState<any[]>([]);
   
   const { bookmarks, addBookmark, removeBookmark, isBookmarked } = useBookmarks();
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+  const { toast } = useToast();
+
+  useEffect(() => {
+    if (user) {
+      loadQueryHistory();
+    }
+  }, [user]);
+
+  const loadQueryHistory = async () => {
+    if (!user) return;
+    try {
+      const history = await getUserQueryHistory(user.uid);
+      setQueryHistory(history);
+    } catch (err) {
+      console.error("Error loading history:", err);
+    }
+  };
 
   const handleAnalyze = async (newQuery: string) => {
     setQuery(newQuery);
     setIsLoading(true);
     setError(null);
+    setShowHistory(false);
     
     try {
       const data = await analyzeResearchQuery(newQuery);
       setResearchData(data);
       setHasResults(true);
+
+      // Save to Firebase
+      if (user) {
+        await saveQueryHistory(user.uid, newQuery, data);
+        await loadQueryHistory(); // Refresh history
+        toast({
+          title: "Query saved",
+          description: "Your research has been saved to your history.",
+        });
+      }
     } catch (err) {
       console.error("Error analyzing query:", err);
       setError(
@@ -57,6 +103,22 @@ export default function Research() {
       setHasResults(false);
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleLoadHistoryItem = (item: any) => {
+    setQuery(item.query);
+    setResearchData(item.response);
+    setHasResults(true);
+    setShowHistory(false);
+  };
+
+  const handleLogout = async () => {
+    try {
+      await logout();
+      navigate("/login");
+    } catch (err) {
+      console.error("Error logging out:", err);
     }
   };
 
@@ -127,13 +189,84 @@ export default function Research() {
           </Link>
           
           <div className="flex items-center gap-3">
-            <Button variant="outline" size="sm" className="hidden sm:inline-flex">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="sm" className="hidden sm:inline-flex">
+                  <History className="h-4 w-4 mr-2" />
+                  History
+                  <ChevronDown className="h-4 w-4 ml-1" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-80">
+                <DropdownMenuLabel>Query History</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                {queryHistory.length > 0 ? (
+                  <div className="max-h-80 overflow-y-auto">
+                    {queryHistory.slice(0, 10).map((item, idx) => (
+                      <DropdownMenuItem
+                        key={item.id || idx}
+                        onClick={() => handleLoadHistoryItem(item)}
+                        className="cursor-pointer"
+                      >
+                        <div className="flex flex-col gap-1 w-full">
+                          <span className="text-sm font-medium truncate">
+                            {item.query}
+                          </span>
+                          <span className="text-xs text-muted-foreground">
+                            {item.createdAt?.toDate?.()?.toLocaleDateString() || "Recently"}
+                          </span>
+                        </div>
+                      </DropdownMenuItem>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="p-4 text-center text-sm text-muted-foreground">
+                    No query history yet
+                  </div>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+            
+            <Button
+              variant="outline"
+              size="sm"
+              className="hidden sm:inline-flex"
+              onClick={() => {
+                setQuery("");
+                setResearchData(null);
+                setHasResults(false);
+              }}
+            >
               <Plus className="h-4 w-4 mr-2" />
               New Research
             </Button>
-            <div className="h-9 w-9 rounded-full bg-primary/10 flex items-center justify-center">
-              <User className="h-4 w-4 text-primary" />
-            </div>
+
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" className="rounded-full">
+                  <div className="h-9 w-9 rounded-full bg-primary/10 flex items-center justify-center">
+                    <User className="h-4 w-4 text-primary" />
+                  </div>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuLabel>
+                  <div className="flex flex-col space-y-1">
+                    <p className="text-sm font-medium leading-none">
+                      {user?.displayName || "User"}
+                    </p>
+                    <p className="text-xs leading-none text-muted-foreground">
+                      {user?.email}
+                    </p>
+                  </div>
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={handleLogout}>
+                  <LogOut className="h-4 w-4 mr-2" />
+                  Log out
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
       </header>

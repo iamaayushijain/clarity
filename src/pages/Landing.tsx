@@ -47,9 +47,12 @@ export default function Landing() {
             <Button variant="ghost" asChild className="hidden sm:inline-flex">
               <a href="#how-it-works">How it Works</a>
             </Button>
+            <Button variant="ghost" asChild className="hidden sm:inline-flex">
+              <Link to="/login">Log In</Link>
+            </Button>
             <Button asChild>
-              <Link to="/research">
-                Start Researching
+              <Link to="/signup">
+                Get Started
                 <ArrowRight className="ml-2 h-4 w-4" />
               </Link>
             </Button>
@@ -96,9 +99,9 @@ export default function Landing() {
               className="flex flex-col sm:flex-row items-center justify-center gap-4"
             >
               <Button size="lg" asChild className="h-14 px-8 text-base">
-                <Link to="/research">
+                <Link to="/signup">
                   <Sparkles className="mr-2 h-5 w-5" />
-                  Start Researching
+                  Get Started Free
                 </Link>
               </Button>
               <Button
@@ -624,7 +627,7 @@ export default function Landing() {
               asChild
               className="h-14 px-8 text-base"
             >
-              <Link to="/research">
+              <Link to="/signup">
                 Start Researching — It's Free
                 <ArrowRight className="ml-2 h-5 w-5" />
               </Link>
