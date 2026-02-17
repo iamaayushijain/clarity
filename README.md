@@ -32,9 +32,24 @@ cd <YOUR_PROJECT_NAME>
 # Step 3: Install the necessary dependencies.
 npm i
 
-# Step 4: Start the development server with auto-reloading and an instant preview.
+# Step 4: Create a .env file and add your OpenAI API key
+# Copy .env.example to .env and replace with your actual API key
+cp .env.example .env
+# Edit .env and add: VITE_OPENAI_API_KEY=your_actual_api_key_here
+
+# Step 5: Start the development server with auto-reloading and an instant preview.
 npm run dev
 ```
+
+## Environment Setup
+
+This project uses OpenAI's API to analyze research queries. You'll need to:
+
+1. Get an OpenAI API key from [OpenAI Platform](https://platform.openai.com/api-keys)
+2. Create a `.env` file in the project root (see `.env.example`)
+3. Add your API key: `VITE_OPENAI_API_KEY=sk-your-key-here`
+
+**Important**: Never commit your `.env` file. It's already in `.gitignore`.
 
 **Edit a file directly in GitHub**
 

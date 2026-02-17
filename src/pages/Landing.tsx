@@ -304,6 +304,103 @@ export default function Landing() {
         </div>
       </section>
 
+      {/* Toulmin Model Explanation */}
+      <section className="py-20 bg-gradient-to-b from-background to-muted/30">
+        <div className="container mx-auto px-4">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            className="text-center mb-12"
+          >
+            <h2 className="font-serif text-3xl md:text-4xl font-semibold text-foreground mb-4">
+              Built on the Toulmin Model
+            </h2>
+            <p className="text-muted-foreground max-w-2xl mx-auto">
+              Our research analysis uses the Toulmin Model of argumentation, a proven framework for evaluating claims and evidence
+            </p>
+          </motion.div>
+
+          <div className="max-w-5xl mx-auto grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {[
+              {
+                term: "Claim",
+                definition: "The position or assertion being argued",
+                example: "Regular exercise improves mental health",
+                color: "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200",
+              },
+              {
+                term: "Evidence",
+                definition: "Data and facts that support the claim",
+                example: "Studies show 30% reduction in anxiety symptoms",
+                color: "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200",
+              },
+              {
+                term: "Warrant",
+                definition: "The logical connection between evidence and claim",
+                example: "Physical activity releases endorphins that regulate mood",
+                color: "bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200",
+              },
+              {
+                term: "Backing",
+                definition: "Additional support for the warrant",
+                example: "Neurological research confirms endorphin effects",
+                color: "bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-200",
+              },
+              {
+                term: "Qualifier",
+                definition: "The degree of certainty (high, medium, low)",
+                example: "Most studies show positive results",
+                color: "bg-pink-100 text-pink-800 dark:bg-pink-900 dark:text-pink-200",
+              },
+              {
+                term: "Rebuttal",
+                definition: "Counter-arguments and limitations",
+                example: "Results may vary based on exercise type and individual factors",
+                color: "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200",
+              },
+            ].map((item, idx) => (
+              <motion.div
+                key={idx}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: idx * 0.1 }}
+                className="rounded-xl border border-border bg-card p-6 card-hover"
+              >
+                <div className={`inline-block px-3 py-1 rounded-lg ${item.color} font-semibold text-sm mb-3`}>
+                  {item.term}
+                </div>
+                <p className="text-sm font-medium text-foreground mb-2">
+                  {item.definition}
+                </p>
+                <p className="text-xs text-muted-foreground italic">
+                  Example: "{item.example}"
+                </p>
+              </motion.div>
+            ))}
+          </div>
+
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            className="mt-12 text-center"
+          >
+            <div className="inline-block rounded-xl border border-border bg-card p-6 max-w-2xl">
+              <h3 className="font-serif text-xl font-semibold text-foreground mb-3">
+                Why the Toulmin Model?
+              </h3>
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                Developed by philosopher Stephen Toulmin, this model helps you analyze arguments systematically. 
+                By breaking down claims into these components, you can better evaluate the strength of evidence, 
+                identify logical gaps, and construct more persuasive arguments in your own writing.
+              </p>
+            </div>
+          </motion.div>
+        </div>
+      </section>
+
       {/* Who It's For */}
       <section className="py-20 bg-muted/30">
         <div className="container mx-auto px-4">
@@ -367,6 +464,144 @@ export default function Landing() {
         </div>
       </section>
 
+      {/* Contact Section */}
+      <section id="contact" className="py-20">
+        <div className="container mx-auto px-4">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            className="max-w-4xl mx-auto"
+          >
+            <div className="text-center mb-12">
+              <h2 className="font-serif text-3xl md:text-4xl font-semibold text-foreground mb-4">
+                Get in Touch
+              </h2>
+              <p className="text-muted-foreground max-w-2xl mx-auto">
+                Have questions, feedback, or suggestions? We'd love to hear from you.
+              </p>
+            </div>
+
+            <div className="grid md:grid-cols-2 gap-8">
+              {/* Contact Form */}
+              <div className="rounded-xl border border-border bg-card p-8">
+                <form className="space-y-6" onSubmit={(e) => {
+                  e.preventDefault();
+                  alert("Thank you for your message! We'll get back to you soon.");
+                }}>
+                  <div>
+                    <label htmlFor="name" className="block text-sm font-medium text-foreground mb-2">
+                      Name
+                    </label>
+                    <input
+                      type="text"
+                      id="name"
+                      name="name"
+                      required
+                      className="w-full px-4 py-2 rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                      placeholder="Your name"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="email" className="block text-sm font-medium text-foreground mb-2">
+                      Email
+                    </label>
+                    <input
+                      type="email"
+                      id="email"
+                      name="email"
+                      required
+                      className="w-full px-4 py-2 rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                      placeholder="your.email@example.com"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="message" className="block text-sm font-medium text-foreground mb-2">
+                      Message
+                    </label>
+                    <textarea
+                      id="message"
+                      name="message"
+                      required
+                      rows={5}
+                      className="w-full px-4 py-2 rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary resize-none"
+                      placeholder="Tell us what's on your mind..."
+                    />
+                  </div>
+                  <Button type="submit" className="w-full">
+                    Send Message
+                  </Button>
+                </form>
+              </div>
+
+              {/* Contact Info */}
+              <div className="space-y-6">
+                <div className="rounded-xl border border-border bg-card p-6">
+                  <h3 className="font-serif text-xl font-semibold text-foreground mb-4">
+                    Connect With Us
+                  </h3>
+                  <div className="space-y-4">
+                    <div className="flex items-start gap-3">
+                      <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+                        <Users className="h-5 w-5 text-primary" />
+                      </div>
+                      <div>
+                        <h4 className="font-medium text-foreground mb-1">Support Team</h4>
+                        <p className="text-sm text-muted-foreground">
+                          Our team typically responds within 24 hours
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-start gap-3">
+                      <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+                        <Brain className="h-5 w-5 text-primary" />
+                      </div>
+                      <div>
+                        <h4 className="font-medium text-foreground mb-1">Feature Requests</h4>
+                        <p className="text-sm text-muted-foreground">
+                          Have an idea? We're always looking to improve
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-start gap-3">
+                      <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+                        <BookOpen className="h-5 w-5 text-primary" />
+                      </div>
+                      <div>
+                        <h4 className="font-medium text-foreground mb-1">Academic Partnerships</h4>
+                        <p className="text-sm text-muted-foreground">
+                          Interested in using Clarity for your institution?
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="rounded-xl border border-border bg-card p-6">
+                  <h3 className="font-serif text-xl font-semibold text-foreground mb-4">
+                    Quick Links
+                  </h3>
+                  <div className="space-y-2">
+                    <a href="#how-it-works" className="block text-sm text-muted-foreground hover:text-foreground transition-colors">
+                      How it Works
+                    </a>
+                    <Link to="/research" className="block text-sm text-muted-foreground hover:text-foreground transition-colors">
+                      Start Researching
+                    </Link>
+                    <a href="#" className="block text-sm text-muted-foreground hover:text-foreground transition-colors">
+                      Documentation
+                    </a>
+                    <a href="#" className="block text-sm text-muted-foreground hover:text-foreground transition-colors">
+                      FAQ
+                    </a>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </motion.div>
+        </div>
+      </section>
+
       {/* CTA Section */}
       <section className="py-20">
         <div className="container mx-auto px-4">
@@ -411,7 +646,7 @@ export default function Landing() {
               </span>
             </div>
             <div className="flex items-center gap-6 text-sm text-muted-foreground">
-              <a href="#" className="hover:text-foreground transition-colors">
+              <a href="#how-it-works" className="hover:text-foreground transition-colors">
                 About
               </a>
               <a href="#" className="hover:text-foreground transition-colors">
@@ -420,7 +655,7 @@ export default function Landing() {
               <a href="#" className="hover:text-foreground transition-colors">
                 Terms
               </a>
-              <a href="#" className="hover:text-foreground transition-colors">
+              <a href="#contact" className="hover:text-foreground transition-colors">
                 Contact
               </a>
             </div>

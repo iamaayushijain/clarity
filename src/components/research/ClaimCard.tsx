@@ -1,9 +1,10 @@
 import { motion } from "framer-motion";
 import { ConfidenceMeter } from "@/components/ui/confidence-meter";
 import { SourceBadge } from "@/components/ui/source-badge";
-import { ChevronDown, ChevronUp, Users } from "lucide-react";
+import { ChevronDown, ChevronUp, Users, Bookmark, BookmarkCheck } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 
 interface ClaimCardProps {
   claim: {
@@ -20,10 +21,17 @@ interface ClaimCardProps {
   };
   variant?: "claim" | "counter";
   delay?: number;
+  isBookmarked?: boolean;
+  onBookmark?: () => void;
 }
 
-export function ClaimCard({ claim, variant = "claim", delay = 0 }: ClaimCardProps) {
+export function ClaimCard({ claim, variant = "claim", delay = 0, isBookmarked = false, onBookmark }: ClaimCardProps) {
   const [isExpanded, setIsExpanded] = useState(false);
+
+  const handleBookmark = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    onBookmark?.();
+  };
 
   return (
     <motion.div
@@ -77,13 +85,27 @@ export function ClaimCard({ claim, variant = "claim", delay = 0 }: ClaimCardProp
           <ConfidenceMeter level={claim.confidence} className="max-w-xs" />
         </div>
 
-        <button className="p-1 hover:bg-muted rounded-md transition-colors">
-          {isExpanded ? (
-            <ChevronUp className="h-5 w-5 text-muted-foreground" />
-          ) : (
-            <ChevronDown className="h-5 w-5 text-muted-foreground" />
-          )}
-        </button>
+        <div className="flex flex-col gap-2">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={handleBookmark}
+            className="h-8 w-8"
+          >
+            {isBookmarked ? (
+              <BookmarkCheck className="h-4 w-4 text-primary" />
+            ) : (
+              <Bookmark className="h-4 w-4" />
+            )}
+          </Button>
+          <button className="p-1 hover:bg-muted rounded-md transition-colors">
+            {isExpanded ? (
+              <ChevronUp className="h-5 w-5 text-muted-foreground" />
+            ) : (
+              <ChevronDown className="h-5 w-5 text-muted-foreground" />
+            )}
+          </button>
+        </div>
       </div>
 
       {isExpanded && (

@@ -1,45 +1,115 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Link } from "react-router-dom";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { QueryInputCard } from "@/components/research/QueryInputCard";
 import { ClaimCard } from "@/components/research/ClaimCard";
-import { BibliographyCard } from "@/components/research/BibliographyCard";
-import { MethodologyCard } from "@/components/research/MethodologyCard";
-import { CredibilityCard } from "@/components/research/CredibilityCard";
+import { AcademicContentCard } from "@/components/research/AcademicContentCard";
+import { AcademicFilters } from "@/components/research/AcademicFilters";
+import { NotesPanel } from "@/components/research/NotesPanel";
+import { analyzeResearchQuery } from "@/services/openai";
+import type { ResearchResponse } from "@/types/research";
+import { useBookmarks } from "@/hooks/use-bookmarks";
 import {
-  mockClaims,
-  mockCounterClaims,
-  mockBibliography,
-  mockMethodology,
-  mockCredibility,
-} from "@/data/mockResearchData";
-import {
-  AlertTriangle,
-  BookOpen,
   FileText,
-  FlaskConical,
   Plus,
   Scale,
   Sparkles,
   User,
+  AlertCircle,
+  GraduationCap,
+  StickyNote,
+  Bookmark as BookmarkIcon,
 } from "lucide-react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 export default function Research() {
   const [query, setQuery] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [hasResults, setHasResults] = useState(false);
+  const [researchData, setResearchData] = useState<ResearchResponse | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [academicFilters, setAcademicFilters] = useState<{
+    documentType: string[];
+    yearFrom: number | null;
+    yearTo: number | null;
+  }>({ documentType: [], yearFrom: null, yearTo: null });
+  
+  const { bookmarks, addBookmark, removeBookmark, isBookmarked } = useBookmarks();
 
-  const handleAnalyze = (newQuery: string) => {
+  const handleAnalyze = async (newQuery: string) => {
     setQuery(newQuery);
     setIsLoading(true);
+    setError(null);
     
-    // Simulate loading
-    setTimeout(() => {
-      setIsLoading(false);
+    try {
+      const data = await analyzeResearchQuery(newQuery);
+      setResearchData(data);
       setHasResults(true);
-    }, 2000);
+    } catch (err) {
+      console.error("Error analyzing query:", err);
+      setError(
+        err instanceof Error 
+          ? err.message 
+          : "Failed to analyze query. Please check your OpenAI API key and try again."
+      );
+      setHasResults(false);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Filter academic content based on filters
+  const filteredAcademicContent = useMemo(() => {
+    if (!researchData?.academicContent) return [];
+    
+    return researchData.academicContent.filter((content) => {
+      // Filter by document type
+      if (academicFilters.documentType.length > 0) {
+        if (!academicFilters.documentType.includes(content.documentType)) {
+          return false;
+        }
+      }
+      
+      // Filter by year range
+      if (academicFilters.yearFrom && content.year < academicFilters.yearFrom) {
+        return false;
+      }
+      if (academicFilters.yearTo && content.year > academicFilters.yearTo) {
+        return false;
+      }
+      
+      return true;
+    });
+  }, [researchData, academicFilters]);
+
+  const handleBookmarkClaim = (claim: any, variant: "claim" | "counterclaim") => {
+    const title = claim.title;
+    if (isBookmarked(title)) {
+      const bookmark = bookmarks.find((b) => b.title === title);
+      if (bookmark) removeBookmark(bookmark.id);
+    } else {
+      addBookmark({
+        type: variant === "claim" ? "claim" : "counterclaim",
+        title: claim.title,
+        content: claim.description,
+      });
+    }
+  };
+
+  const handleBookmarkAcademic = (content: any) => {
+    const title = content.title;
+    if (isBookmarked(title)) {
+      const bookmark = bookmarks.find((b) => b.title === title);
+      if (bookmark) removeBookmark(bookmark.id);
+    } else {
+      addBookmark({
+        type: "academic",
+        title: content.title,
+        content: content.summary,
+      });
+    }
   };
 
   return (
@@ -92,7 +162,7 @@ export default function Research() {
           {/* Right Panel - Output Viewer */}
           <div className="min-h-[600px]">
             <AnimatePresence mode="wait">
-              {!hasResults && !isLoading && (
+              {!hasResults && !isLoading && !error && (
                 <motion.div
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
@@ -111,6 +181,21 @@ export default function Research() {
                       find credible sources, and build your bibliography.
                     </p>
                   </div>
+                </motion.div>
+              )}
+
+              {error && (
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className="h-full flex items-center justify-center p-4"
+                >
+                  <Alert variant="destructive" className="max-w-md">
+                    <AlertCircle className="h-4 w-4" />
+                    <AlertTitle>Error</AlertTitle>
+                    <AlertDescription>{error}</AlertDescription>
+                  </Alert>
                 </motion.div>
               )}
 
@@ -139,7 +224,7 @@ export default function Research() {
                 </motion.div>
               )}
 
-              {hasResults && !isLoading && (
+              {hasResults && !isLoading && researchData && (
                 <motion.div
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
@@ -156,28 +241,28 @@ export default function Research() {
                         <span className="sm:hidden">Claims</span>
                       </TabsTrigger>
                       <TabsTrigger
-                        value="bibliography"
+                        value="academic"
                         className="flex items-center gap-2 data-[state=active]:bg-background"
                       >
-                        <BookOpen className="h-4 w-4" />
-                        <span className="hidden sm:inline">Bibliography</span>
+                        <GraduationCap className="h-4 w-4" />
+                        <span className="hidden sm:inline">Academic Sources</span>
                         <span className="sm:hidden">Sources</span>
                       </TabsTrigger>
                       <TabsTrigger
-                        value="methodology"
+                        value="notes"
                         className="flex items-center gap-2 data-[state=active]:bg-background"
                       >
-                        <FlaskConical className="h-4 w-4" />
-                        <span className="hidden sm:inline">Methodology</span>
-                        <span className="sm:hidden">Methods</span>
+                        <StickyNote className="h-4 w-4" />
+                        <span className="hidden sm:inline">Notes</span>
+                        <span className="sm:hidden">Notes</span>
                       </TabsTrigger>
                       <TabsTrigger
-                        value="credibility"
+                        value="bookmarks"
                         className="flex items-center gap-2 data-[state=active]:bg-background"
                       >
-                        <AlertTriangle className="h-4 w-4" />
-                        <span className="hidden sm:inline">Credibility & Bias</span>
-                        <span className="sm:hidden">Bias</span>
+                        <BookmarkIcon className="h-4 w-4" />
+                        <span className="hidden sm:inline">Bookmarks</span>
+                        <span className="sm:hidden">Saved</span>
                       </TabsTrigger>
                     </TabsList>
 
@@ -187,12 +272,14 @@ export default function Research() {
                           <div className="h-2 w-2 rounded-full bg-primary" />
                           Supporting Claims
                         </h3>
-                        {mockClaims.map((claim, idx) => (
+                        {researchData.claims.map((claim, idx) => (
                           <ClaimCard
                             key={idx}
                             claim={claim}
                             variant="claim"
                             delay={idx * 0.1}
+                            isBookmarked={isBookmarked(claim.title)}
+                            onBookmark={() => handleBookmarkClaim(claim, "claim")}
                           />
                         ))}
                       </div>
@@ -204,58 +291,119 @@ export default function Research() {
                           <div className="h-2 w-2 rounded-full bg-muted-foreground" />
                           Counter-Claims
                         </h3>
-                        {mockCounterClaims.map((claim, idx) => (
+                        {researchData.counterClaims.map((claim, idx) => (
                           <ClaimCard
                             key={idx}
                             claim={claim}
                             variant="counter"
                             delay={idx * 0.1}
+                            isBookmarked={isBookmarked(claim.title)}
+                            onBookmark={() => handleBookmarkClaim(claim, "counterclaim")}
                           />
                         ))}
                       </div>
                     </TabsContent>
 
-                    <TabsContent value="bibliography" className="space-y-4">
-                      <p className="text-sm text-muted-foreground mb-4">
-                        {mockBibliography.length} sources found • Ready to cite
-                      </p>
-                      {mockBibliography.map((article, idx) => (
-                        <BibliographyCard
-                          key={idx}
-                          article={article}
-                          delay={idx * 0.1}
-                        />
-                      ))}
+                    <TabsContent value="academic" className="space-y-4">
+                      <div className="space-y-4">
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <h3 className="font-serif text-lg font-semibold text-foreground">
+                              Academic Sources
+                            </h3>
+                            <p className="text-sm text-muted-foreground">
+                              {filteredAcademicContent.length} {filteredAcademicContent.length === 1 ? 'source' : 'sources'} • Each includes bibliography, methodology, and credibility assessment
+                            </p>
+                          </div>
+                        </div>
+                        <AcademicFilters onFilterChange={setAcademicFilters} />
+                      </div>
+                      {filteredAcademicContent.length > 0 ? (
+                        <div className="space-y-4">
+                          {filteredAcademicContent.map((content, idx) => (
+                            <AcademicContentCard
+                              key={content.id}
+                              content={content}
+                              delay={idx * 0.1}
+                              isBookmarked={isBookmarked(content.title)}
+                              onBookmark={() => handleBookmarkAcademic(content)}
+                            />
+                          ))}
+                        </div>
+                      ) : (
+                        <div className="text-center py-12">
+                          <GraduationCap className="h-16 w-16 mx-auto mb-4 text-muted-foreground" />
+                          <p className="text-muted-foreground">
+                            {researchData.academicContent && researchData.academicContent.length > 0
+                              ? "No sources match your filters. Try adjusting the filters above."
+                              : "No academic sources available. Try analyzing a query first."}
+                          </p>
+                        </div>
+                      )}
                     </TabsContent>
 
-                    <TabsContent value="methodology" className="space-y-4">
-                      <p className="text-sm text-muted-foreground mb-4">
-                        Understand how each study was conducted
-                      </p>
-                      <div className="grid gap-4">
-                        {mockMethodology.map((method, idx) => (
-                          <MethodologyCard
-                            key={idx}
-                            methodology={method}
-                            delay={idx * 0.1}
-                          />
-                        ))}
-                      </div>
+                    <TabsContent value="notes" className="space-y-4">
+                      {query ? (
+                        <NotesPanel query={query} />
+                      ) : (
+                        <div className="text-center py-12">
+                          <StickyNote className="h-16 w-16 mx-auto mb-4 text-muted-foreground" />
+                          <p className="text-muted-foreground">
+                            Enter a research query to start taking notes.
+                          </p>
+                        </div>
+                      )}
                     </TabsContent>
 
-                    <TabsContent value="credibility" className="space-y-4">
-                      <p className="text-sm text-muted-foreground mb-4">
-                        Assess source reliability and potential bias
-                      </p>
-                      <div className="grid gap-4">
-                        {mockCredibility.map((source, idx) => (
-                          <CredibilityCard
-                            key={idx}
-                            source={source}
-                            delay={idx * 0.1}
-                          />
-                        ))}
-                      </div>
+                    <TabsContent value="bookmarks" className="space-y-4">
+                      {bookmarks.length > 0 ? (
+                        <div className="space-y-4">
+                          <p className="text-sm text-muted-foreground">
+                            {bookmarks.length} saved {bookmarks.length === 1 ? 'item' : 'items'}
+                          </p>
+                          {bookmarks.map((bookmark) => (
+                            <motion.div
+                              key={bookmark.id}
+                              initial={{ opacity: 0, y: 20 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              className="rounded-xl border border-border bg-card p-5"
+                            >
+                              <div className="flex items-start justify-between gap-3">
+                                <div className="flex-1">
+                                  <div className="flex items-center gap-2 mb-2">
+                                    <span className="text-xs font-semibold uppercase tracking-wide text-primary">
+                                      {bookmark.type}
+                                    </span>
+                                    <span className="text-xs text-muted-foreground">
+                                      {new Date(bookmark.timestamp).toLocaleDateString()}
+                                    </span>
+                                  </div>
+                                  <h3 className="font-serif text-lg font-semibold text-foreground mb-2">
+                                    {bookmark.title}
+                                  </h3>
+                                  <p className="text-sm text-muted-foreground">
+                                    {bookmark.content}
+                                  </p>
+                                </div>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  onClick={() => removeBookmark(bookmark.id)}
+                                >
+                                  <BookmarkIcon className="h-4 w-4 text-primary fill-primary" />
+                                </Button>
+                              </div>
+                            </motion.div>
+                          ))}
+                        </div>
+                      ) : (
+                        <div className="text-center py-12">
+                          <BookmarkIcon className="h-16 w-16 mx-auto mb-4 text-muted-foreground" />
+                          <p className="text-muted-foreground">
+                            No bookmarks yet. Start bookmarking claims and articles to save them here.
+                          </p>
+                        </div>
+                      )}
                     </TabsContent>
                   </Tabs>
                 </motion.div>
